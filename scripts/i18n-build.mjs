@@ -243,11 +243,39 @@ function shieldMachineValues(html) {
   };
 }
 
+// Un literal del payload puede quedar partido entre dos <script> push. Se traduce
+// también ahí, conservando el cierre/apertura para no tocar el formato del stream.
+const FLIGHT_SEAM = "\"])</script><script>self.__next_f.push([1,\"";
+function translateAcrossFlightSeams(html, from, to) {
+  let seamAt = html.indexOf(FLIGHT_SEAM);
+  while (seamAt !== -1) {
+    let matched = false;
+    for (let left = 1; left < from.length; left++) {
+      if (!html.startsWith(from.slice(0, left), seamAt - left)) continue;
+      if (!html.startsWith(from.slice(left), seamAt + FLIGHT_SEAM.length)) continue;
+      let cut = Math.round((left / from.length) * to.length);
+      if (cut > 0 && cut < to.length && /[\uD800-\uDBFF]/.test(to[cut - 1]) && /[\uDC00-\uDFFF]/.test(to[cut])) cut--;
+      const start = seamAt - left;
+      const end = seamAt + FLIGHT_SEAM.length + from.length - left;
+      html = html.slice(0, start) + to.slice(0, cut) + FLIGHT_SEAM + to.slice(cut) + html.slice(end);
+      seamAt = html.indexOf(FLIGHT_SEAM, start + cut + FLIGHT_SEAM.length);
+      matched = true;
+      break;
+    }
+    if (!matched) seamAt = html.indexOf(FLIGHT_SEAM, seamAt + FLIGHT_SEAM.length);
+  }
+  return html;
+}
+
 function translate(html, r) {
   if (!r) return html;
+  const flight = flightStream(html);
   const shield = shieldMachineValues(html);
   html = protectNames(shield.html);
-  for (const [from, to] of r.longs) html = html.split(from).join(to);
+  for (const [from, to] of r.longs) {
+    html = html.split(from).join(to);
+    if (flight.includes(restoreNames(from))) html = translateAcrossFlightSeams(html, from, to);
+  }
   if (r.re) html = html.replace(r.re, (m) => r.map.get(m) ?? m);
   return shield.restore(restoreNames(html));
 }
