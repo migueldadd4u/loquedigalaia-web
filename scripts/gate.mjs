@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 const checks = [
   ["npm", ["run", "lint"]],
   ["npm", ["test"]],
+  ["npm", ["run", "verificar"]],
+  ["npm", ["run", "verificar:browser"]],
   ["npm", ["run", "pulso:publish-state"]],
 ];
 

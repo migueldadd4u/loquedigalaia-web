@@ -1,0 +1,33 @@
+name: Calidad i18n
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: i18n-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Incluye puntuación, HTML/RSC, enlaces, verificación i18n, Chrome headless
+      # y checkpoint efímero. No publica: el deploy sigue siendo otro workflow.
+      - name: Gate i18n y navegador
+        run: npm run gate
