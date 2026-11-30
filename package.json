@@ -20,6 +20,7 @@
     "test": "npm run build:static && node --test tests/*.test.mjs",
     "gate": "node scripts/gate.mjs",
     "verificar": "node scripts/verificar-i18n.mjs out",
+    "verificar:browser": "node scripts/verificar-i18n-browser.mjs out",
     "antes-de-publicar": "node scripts/antes-de-publicar.mjs out",
     "deploy:out": "node scripts/antes-de-publicar.mjs out && wrangler deploy",
     "deploy": "npm run pulso:restore && npm run snapshot && npm run gate && npm run deploy:out"
