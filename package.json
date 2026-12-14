@@ -37,7 +37,7 @@
     "@types/react-dom": "19.2.3",
     "axe-core": "^4.12.1",
     "jsdom": "^30.0.1",
-    "node-html-parser": "^9.0.0",
+    "node-html-parser": "^9.0.22",
     "postcss": "^8.5.28",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
