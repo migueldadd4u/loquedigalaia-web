@@ -12,6 +12,7 @@ export function gateIndicator(
     freshnessMs = FRESHNESS_MS,
     consensusMinMs = CONSENSUS_MIN_MS,
     abruptRatio = ABRUPT_RATIO,
+    correcciones = [],
   } = {},
 ) {
   const out = { ...ind, monotonic: ind.monotonic ?? false };
@@ -29,12 +30,23 @@ export function gateIndicator(
     return { accepted: out, hadValue: true };
   }
 
-  if (out.monotonic && ind.value < prev.value) {
+  // Un contador solo baja si la fuente corrigió un error suyo y alguien lo dejó
+  // escrito en data/correcciones.json. Al exigir el último válido exacto, la
+  // corrección caduca en cuanto se aplica.
+  const correccion = correcciones.find(
+    (c) => c.id === ind.id && c.desde === prev.value && ind.value >= c.minimo,
+  );
+
+  if (out.monotonic && ind.value < prev.value && !correccion) {
     delete pending[key];
     log.push(
       `  ✗ ${ind.id}: ${ind.value} < último válido ${prev.value} en un contador monotónico → descartado, se conserva el del ${prev.asOf}`,
     );
     return { accepted: { ...prev, id: ind.id, monotonic: true, fallback: "monotonía" }, hadValue: true };
+  }
+
+  if (out.monotonic && ind.value < prev.value) {
+    log.push(`  ✓ ${ind.id}: ${prev.value} → ${ind.value}, corrección autorizada del ${correccion.fecha} → aceptado`);
   }
 
   const base = prev.value;

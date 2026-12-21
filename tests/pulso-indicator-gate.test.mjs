@@ -44,3 +44,33 @@ test("un salto brusco se confirma con una segunda lectura tras cinco minutos", (
   assert.equal(second.accepted.fallback, undefined);
   assert.deepEqual(pending, {});
 });
+
+const contador = { ...indicator, id: "tokens-consumidos-total", unit: "tokens" };
+const previo = { lastValid: { ...contador, value: 1000 } };
+const correcciones = [
+  { id: "tokens-consumidos-total", desde: 1000, minimo: 880, fecha: "2026-12-14", motivo: "prueba" },
+];
+const now = new Date("2026-08-04T10:00:00Z");
+
+test("un contador que baja sin corrección anotada conserva el último válido", () => {
+  const { accepted } = gateIndicator({ ...contador, value: 900 }, previo, {}, [], { now });
+  assert.equal(accepted.value, 1000);
+  assert.equal(accepted.fallback, "monotonía");
+});
+
+test("una corrección anotada admite esa bajada y caduca al aplicarse", () => {
+  const { accepted } = gateIndicator({ ...contador, value: 900 }, previo, {}, [], { now, correcciones });
+  assert.equal(accepted.value, 900);
+  assert.equal(accepted.fallback, undefined);
+
+  const despues = gateIndicator({ ...contador, value: 890 }, { lastValid: accepted }, {}, [], { now, correcciones });
+  assert.equal(despues.accepted.value, 900);
+  assert.equal(despues.accepted.fallback, "monotonía");
+});
+
+test("una corrección no admite valores por debajo del mínimo ni otros indicadores", () => {
+  const bajo = gateIndicator({ ...contador, value: 879 }, previo, {}, [], { now, correcciones });
+  assert.equal(bajo.accepted.fallback, "monotonía");
+  const otro = gateIndicator({ ...indicator, value: 900 }, { lastValid: { ...indicator, value: 1000 } }, {}, [], { now, correcciones });
+  assert.equal(otro.accepted.fallback, "monotonía");
+});

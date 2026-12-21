@@ -34,7 +34,10 @@ publicado.
 
 1. **Validación de esquema** — JSON inválido = fuente descartada esa ejecución.
 2. **Frescura** — `asOf` con más de 48 h se marca `stale`.
-3. **Monotonía** — un contador acumulativo no puede decrecer.
+3. **Monotonía** — un contador acumulativo no puede decrecer. Si la fuente
+   corrige un error suyo y el total baja, se anota en `data/correcciones.json`
+   con el último válido exacto (`desde`), el suelo admitido (`minimo`) y el
+   motivo. Vale para esa bajada y caduca al aplicarse.
 4. **Consenso** — un salto superior al 20 % exige dos lecturas coincidentes
    separadas al menos cinco minutos.
 5. **Fallback por indicador** — un dato rechazado cae a su último valor válido.
