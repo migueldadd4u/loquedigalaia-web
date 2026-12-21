@@ -14,7 +14,8 @@
 //   2. Frescura: asOf con más de 48 h se acepta pero se marca `stale`
 //      (la página lo muestra atenuado, con su fecha).
 //   3. Monotonía: un contador acumulativo que decrece se descarta; se conserva
-//      el último válido (fallback por indicador, con motivo).
+//      el último válido (fallback por indicador, con motivo). Única excepción:
+//      una corrección de origen anotada en data/correcciones.json.
 //   4. Consenso: un cambio brusco (>20 % sobre el último válido) exige dos
 //      lecturas iguales separadas ≥ 5 min (data/pending.json). Hasta entonces
 //      se muestra el último válido.
@@ -104,6 +105,7 @@ async function fetchSource(src) {
 
 /* ---------- Ejecución ---------- */
 const sources = readJson("data/sources.json").sources;
+const correcciones = readJson("data/correcciones.json").correcciones;
 const history = existsSync(p("data/history.json")) ? readJson("data/history.json") : {};
 const pending = existsSync(p("data/pending.json")) ? readJson("data/pending.json") : {};
 const status = existsSync(p("data/source-status.json")) ? readJson("data/source-status.json") : {};
@@ -154,7 +156,10 @@ for (const src of sources) {
     st.lastOk = NOW.toISOString();
     st.lastError = null;
     for (const ind of raw.payload.indicators) {
-      const { accepted } = gateIndicator(ind, cloneHist[ind.id], clonePending, log, { now: NOW });
+      const { accepted } = gateIndicator(ind, cloneHist[ind.id], clonePending, log, {
+        now: NOW,
+        correcciones: correcciones.filter((c) => c.clone === src.clone),
+      });
       indicators.push(accepted);
       // Solo la historia registra valores que pasaron el gate (sin fallback).
       if (!accepted.fallback) {

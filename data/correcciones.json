@@ -1,0 +1,13 @@
+{
+  "$comment": "Correcciones a la baja autorizadas de contadores monotónicos (docs/DATOS.md, gate §3). Cada entrada vale solo mientras el último válido sea exactamente «desde»; aplicada una vez, caduca sola. La lectura nueva no puede bajar de «minimo».",
+  "correcciones": [
+    {
+      "clone": "clonmadv3",
+      "id": "tokens-consumidos-total",
+      "desde": 1121853309,
+      "minimo": 994444659,
+      "fecha": "2026-12-14",
+      "motivo": "El contador de origen estimaba unos 16.000 tokens por cada pasada programada que no llamó a ningún modelo. Corregido en origen el 14/12/2026."
+    }
+  ]
+}
