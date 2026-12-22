@@ -175,7 +175,8 @@ async function stopChrome() {
 
 try {
   let debugPort = null;
-  const deadline = Date.now() + 15000;
+  // 60 s: en el CI, con la máquina cargada, 15 no bastaron (22/12/2026). Si Chrome muere, se sabe al momento.
+  const deadline = Date.now() + 60000;
   while (Date.now() < deadline && !debugPort) {
     if (chromeError) throw chromeError;
     if (chrome.exitCode !== null) {
