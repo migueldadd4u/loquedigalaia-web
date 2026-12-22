@@ -8,8 +8,9 @@
 // pulso del 23/10 al 01/11/2026: 28 publicaciones verdes con el dato del 21/10,
 // porque el frontal de ClonMAD no conseguía desplegar.
 //
-// Va DESPUÉS del deploy: la web se publica igual —y dice que el dato es viejo—;
-// lo que cambia es que el run sale rojo y anota qué indicadores y desde cuándo.
+// Lo corre frescura.yml sobre el pulso YA publicado, aparte del despliegue: la web
+// se publica igual —y dice que el dato es viejo—; lo que sale en rojo es la
+// frescura, y anota qué indicadores y desde cuándo.
 // Usa la misma regla de edad que el gate, también para los valores en fallback,
 // que no llevan la marca `stale`.
 

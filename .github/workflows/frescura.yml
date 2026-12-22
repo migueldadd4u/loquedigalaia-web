@@ -1,0 +1,38 @@
+# Frescura del pulso ya publicado, aparte del despliegue.
+#
+# Hasta el 22/12/2026 era el último paso de deploy.yml: la web se publicaba bien y el run
+# salía en rojo porque el dato de origen llevaba más de 48 h sin cambiar (24 de los 39
+# rojos entre el 15/11 y el 22/12). Un despliegue en rojo tiene que significar que no se
+# desplegó. Este workflow dice lo otro: la web está publicada, pero su dato es viejo.
+# Se arregla en el front office de ClonMAD, que es donde nace el dato.
+
+name: Frescura del pulso
+
+on:
+  workflow_run:
+    workflows: ['Deploy producción']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frescura:
+    # Si el despliegue falló, ese rojo ya cuenta lo suyo: aquí no se repite.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Leer el pulso que sirve la web
+        run: curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors https://loquedigalaia.com/pulso.json -o pulso-publicado.json
+
+      - name: Frescura del pulso publicado
+        run: node scripts/frescura-pulso.mjs pulso-publicado.json

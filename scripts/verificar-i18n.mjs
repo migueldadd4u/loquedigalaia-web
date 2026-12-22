@@ -19,6 +19,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "node-html-parser";
+import { clavesCortasEnIdentificadores, identificadoresDe } from "./lib/claves-cortas.mjs";
 
 const OUT = process.argv[2] ?? "out";
 const DICT_DIR = "content/i18n";
@@ -191,6 +192,28 @@ for (const locale of locales) {
     fallos += sin.size;
     for (const s of [...sin].slice(0, 3)) console.log(`      SIN  · ${s.slice(0, 80)}`);
   }
+}
+
+// --- 2 bis) claves cortas que también son parte de un identificador ---
+// Solo avisa: hoy i18n-build.mjs blinda las claves React y no rompen nada.
+const identificadores = new Set();
+const carpetasDeIdioma = new Set(locales.map((l) => l.prefix).filter(Boolean));
+for (const f of await htmlDe(OUT)) {
+  if (carpetasDeIdioma.has(relative(OUT, f).split("/")[0])) continue;
+  for (const id of identificadoresDe(await readFile(f, "utf8"))) identificadores.add(id);
+}
+console.log(`\nCLAVES CORTAS (${identificadores.size} identificadores en el payload)\n`);
+const coincidencias = new Map(); // una línea por clave, no una por idioma
+for (const [fuente, dict] of dicts) {
+  for (const { clave, identificador } of clavesCortasEnIdentificadores(dict, identificadores)) {
+    const c = coincidencias.get(clave) ?? { ids: new Set(), fuentes: new Set() };
+    c.ids.add(identificador);
+    c.fuentes.add(fuente);
+    coincidencias.set(clave, c);
+  }
+}
+for (const [clave, { ids, fuentes: f }] of coincidencias) {
+  console.log(`  ⚠ «${clave}» también está dentro de ${[...ids].join(", ")} (${[...f].join(", ")})`);
 }
 
 // --- 3) los enlaces internos no pueden traducirse ---
