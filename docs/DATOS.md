@@ -45,9 +45,10 @@ publicado.
    partir de siete ejecuciones, `snapshot.mjs` emite una anotación
    `::warning` que sale en el resumen del run. El workflow no abre issues.
 7. **Frescura del publicado** — una fuente que responde con un dato viejo no
-   es un fallo para el gate: se publica atenuada. Por eso el último paso del
-   workflow, ya desplegado, pone el run en rojo si algún indicador de
-   `out/pulso.json` supera las 48 h (`npm run pulso:frescura`). Del 23/10 al
+   es un fallo para el gate: se publica atenuada. Por eso, al terminar cada
+   despliegue, el workflow aparte `frescura.yml` lee `/pulso.json` ya publicado
+   y sale en rojo si algún indicador supera las 48 h. El del despliegue no se
+   entera: su rojo significa que no se desplegó. Del 23/10 al
    01/11/2026 el pulso salió congelado en 28 publicaciones seguidas en verde.
 
 ## Continuidad sin commits

@@ -175,7 +175,8 @@ async function stopChrome() {
 
 try {
   let debugPort = null;
-  const deadline = Date.now() + 15000;
+  // 60 s: en el CI, con la máquina cargada, 15 no bastaron (22/12/2026). Si Chrome muere, se sabe al momento.
+  const deadline = Date.now() + 60000;
   while (Date.now() < deadline && !debugPort) {
     if (chromeError) throw chromeError;
     if (chrome.exitCode !== null) {
@@ -289,5 +290,9 @@ try {
   await stopChrome();
   server.closeAllConnections();
   await new Promise((resolveClose) => server.close(resolveClose));
-  await rm(profile, { recursive: true, force: true });
+  // Los hijos de Chrome pueden seguir escribiendo un momento tras cerrarlo (ENOTEMPTY, 22/12/2026). Se reintenta, y si
+  // aun así queda algo en la carpeta temporal, se dice: el veredicto es el de las páginas.
+  await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch((error) => {
+    console.warn(`⚠ queda el perfil temporal de Chrome (${error.code}): ${profile}`);
+  });
 }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 
 const workflow = await readFile(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
+const frescura = await readFile(new URL("../.github/workflows/frescura.yml", import.meta.url), "utf8");
 const legacyCron = await readFile(new URL("../agent/snapshot-cron.sh", import.meta.url), "utf8");
 
 function executableLines(source) {
@@ -34,12 +35,15 @@ test("restaura, ingiere, pasa el gate y solo entonces despliega", () => {
   assert.match(workflow, /PULSO_STATE_URL:\s*https:\/\/loquedigalaia\.com\/pulso-state\.json/);
 });
 
-test("la frescura del pulso se comprueba después del deploy, sin frenarlo", () => {
-  const deploy = workflow.indexOf("npm run deploy:out");
-  const frescura = workflow.indexOf("npm run pulso:frescura");
-  assert.ok(frescura >= 0, "falta npm run pulso:frescura");
-  assert.ok(frescura > deploy, "la frescura debe ir después de deploy:out");
-  assert.doesNotMatch(workflow, /continue-on-error/);
+test("la frescura se comprueba aparte, al terminar el deploy y sobre lo publicado", () => {
+  assert.doesNotMatch(executableLines(workflow), /frescura/);
+  const nombre = workflow.match(/^name:\s*(.+)$/m)[1];
+  assert.ok(frescura.includes(`workflows: ['${nombre}']`), "frescura.yml no escucha a este deploy");
+  assert.match(frescura, /types:\s*\[completed\]/);
+  assert.match(frescura, /workflow_run\.conclusion == 'success'/);
+  assert.match(frescura, /https:\/\/loquedigalaia\.com\/pulso\.json/);
+  assert.match(frescura, /node scripts\/frescura-pulso\.mjs/);
+  assert.doesNotMatch(workflow + frescura, /continue-on-error/);
 });
 
 test("el workflow tiene Git de solo lectura y nunca commitea el estado", () => {
